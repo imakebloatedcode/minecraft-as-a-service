@@ -1,10 +1,10 @@
-import { open } from "yauzl-promise";
+import { open } from "modern-yauzl";
 import { exists, mkdir, rename } from "fs/promises";
 import { pipeline } from "stream/promises";
 import { createReadStream, createWriteStream } from "fs";
 import type { Readable } from "stream";
 import { createHash } from "crypto";
-import { dirname, join } from "path";
+import { dirname, join, normalize } from "path";
 
 async function readStream(stream: Readable) {
   const chunks: Buffer[] = [];
@@ -22,9 +22,8 @@ function unpad(str: string, startsWith: string) {
   return str.slice(stringIdx);
 }
 
-// On version 26.1.2 somehow this triggers issues with the precompiled regex (no line.trim in the version that had that issue)
-const librariesListRegex = () =>
-  /^(?<hash>[a-z0-9]*)\s*(?<group>[^\s:]*):(?<artifact>[^\s:]*):((?<architecture>[^\s:]*):)?(?<version>[^\s:]*)\s*(?<path>.*)$/gm;
+const librariesListRegex =
+  /^(?<hash>[a-z0-9]*)\s*(?<group>[^\s:]*):(?<artifact>[^\s:]*):((?<architecture>[^\s:]*):)?(?<version>[^\s:]*)\s*(?<path>.*)$/;
 function parseLibrariesList(content: string) {
   const result: {
     hash: string;
@@ -37,7 +36,7 @@ function parseLibrariesList(content: string) {
     if (line.trim() === "") {
       continue;
     }
-    const matches = librariesListRegex().exec(line);
+    const matches = librariesListRegex.exec(line);
     if (matches !== null) {
       // Safe
       result.push(matches.groups as any);
@@ -47,8 +46,8 @@ function parseLibrariesList(content: string) {
   }
   return result;
 }
-const versionsListRegex = () =>
-  /^(?<hash>[a-z0-9]*)\s*(?<version>[^\s:]*)\s*(?<path>.*)$/gm;
+const versionsListRegex =
+  /^(?<hash>[a-z0-9]*)\s*(?<version>[^\s:]*)\s*(?<path>.*)$/;
 function parseVersionsList(content: string) {
   const result: {
     hash: string;
@@ -56,7 +55,7 @@ function parseVersionsList(content: string) {
     path: string;
   }[] = [];
   for (const line of content.split("\n")) {
-    const matches = versionsListRegex().exec(line);
+    const matches = versionsListRegex.exec(line);
     if (matches !== null) {
       // Safe
       result.push(matches.groups as any);
@@ -79,11 +78,11 @@ export async function unpackBundledJar(
   let classpath: string[] | undefined;
   try {
     for await (const entry of zip) {
-      const fileName = unpad(entry.filename as string, "/");
+      const fileName = unpad(normalize(entry.filename.toString()), "/");
 
       if (extractList.findIndex((value) => fileName.startsWith(value)) !== -1) {
-        if (!(entry.filename as string).endsWith("/")) {
-          const path = `${unpackTempPath}/${entry!.filename}`;
+        if (!fileName.endsWith("/")) {
+          const path = `${unpackTempPath}/${fileName}`;
           if (!(await exists(dirname(path)))) {
             await mkdir(dirname(path), { recursive: true });
           }
@@ -146,7 +145,7 @@ export async function unpackBundledJar(
       jarPath: string;
     }>[] = [];
     for (const { hash, path } of librariesList) {
-      const jarPath = `META-INF/libraries/${path}`;
+      const jarPath = `META-INF/libraries/${normalize(path)}`;
       const fullPath = `${unpackTempPath}/${jarPath}`;
       getDataTasks.push(
         (async () => {
@@ -218,7 +217,6 @@ export async function unpackBundledJar(
       }
 
       const fullPath = join(fullDirectoryPath, fileName);
-      // Safe to run async from this point on, but not too much of a point
       // The files should be identical, so don't overwrite
       if (!(await exists(fullPath))) {
         await rename(file.path, fullPath);

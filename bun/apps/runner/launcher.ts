@@ -240,7 +240,7 @@ export async function launchInfo(
         return tryResult;
       }
     }
-    // The await is required because of the lock
+    // The await is required to make sure that the downloadLock is released when the job is actually done
     return await downloadVersion(version, false, transformJar);
   } finally {
     downloadLock.release();

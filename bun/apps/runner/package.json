@@ -18,9 +18,9 @@
     "crockford-base32": "^2.1.0",
     "dockerode": "https://github.com/coolchickenguy/dockerode.git",
     "minecraftstatuspinger": "^1.2.2",
+    "modern-yauzl": "^1.0.1",
     "mongodb": "^7.3.0",
     "msgpackr": "^2.0.4",
-    "tar-fs": "^3.1.2",
-    "yauzl-promise": "./yauzl-promise-3.0.0.tar.gz"
+    "tar-fs": "^3.1.2"
   }
 }
