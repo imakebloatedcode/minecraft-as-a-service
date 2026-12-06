@@ -48,7 +48,7 @@ public class VelocityServerPlugin {
         playerAssignedLocations.remove(playerId);
 
         if (assignedLocation == null) {
-            throw new Error("Unknown player " + playerId.toString() + " disconnected");
+            return;
         }
 
         ApiSentTypes.PlayerDisconnectionEvent message = new ApiSentTypes.PlayerDisconnectionEvent();
