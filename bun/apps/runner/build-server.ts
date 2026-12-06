@@ -1,14 +1,13 @@
-#!/usr/bin/env bun
 import { existsSync } from "fs";
 import { rm } from "fs/promises";
 import path from "path";
 
-console.log("\n🚀 Starting build process...\n");
+process.stderr.write("Starting build process...\n");
 
 const outdir = path.join(process.cwd(), "dist");
 
 if (existsSync(outdir)) {
-  console.log(`🗑️ Cleaning previous build at ${outdir}`);
+  process.stderr.write(`Cleaning previous build at ${outdir}\n`);
   await rm(outdir, { recursive: true, force: true });
 }
 
@@ -30,7 +29,9 @@ const result = await Bun.build({
 
 const end = performance.now();
 
-console.log(`Output file path: ${path.relative(process.cwd(), result.outputs[0]!.path)}`);
+process.stderr.write(`Output file path: `);
+process.stdout.write(path.relative(process.cwd(), result.outputs[0]!.path));
+process.stderr.write("\n");
 const buildTime = (end - start).toFixed(2);
 
-console.log(`\n✅ Build completed in ${buildTime}ms\n`);
+process.stderr.write(`Build completed in ${buildTime}ms\n`);

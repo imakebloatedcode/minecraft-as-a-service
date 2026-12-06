@@ -6,7 +6,7 @@ COPY . ./
 
 RUN cd apps/${APP_NAME} && \
     bun install && \
-    filePath="$(bun ./build-server.ts | grep 'Output file path:' | cut -d':' -f2- | sed 's/^ //')" && \
+    filePath="$(bun ./build-server.ts)" && \
     mv "${filePath}" "/bin/entrypoint"
 
 FROM alpine:latest

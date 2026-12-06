@@ -1,5 +1,4 @@
-import { RedisClient, S3Client, serve } from "bun";
-import index from "./index.html";
+import { RedisClient, S3Client, serve, type BunFile } from "bun";
 import { definitions as apiDefinitions } from "@mcman/api";
 import { MongoClient, type WithId, type Document, Binary } from "mongodb";
 import * as jose from "jose";
@@ -8,6 +7,13 @@ import {
   decode as messagepackDecode,
 } from "msgpackr";
 import EventEmitter from "node:events";
+import indexHtml from "../dist-frontend/index.html" with { type: "file" };
+import siteBin from "../dist-frontend/site.bin" with { type: "file" };
+import favicon from "./favicon.png" with { type: "file" };
+
+const indexHtmlFile = Bun.file(indexHtml as unknown as string);
+const siteBinFile = Bun.file(siteBin as unknown as string);
+const faviconFile = Bun.file(favicon as unknown as string);
 
 // Connection URL
 const mongoUrl = process.env.DATABASE_URI ?? "mongodb://localhost:27017";
@@ -311,8 +317,24 @@ async function main() {
       },
       routes: {
         // Serve index.html for all unmatched routes.
-        "/*": index,
-
+        "/*": {
+          GET: async () =>
+            new Response(indexHtmlFile.stream(), {
+              headers: [["Content-Type", "text/html"]],
+            }),
+        },
+        "/site.bin": {
+          GET: async () =>
+            new Response(siteBinFile.stream(), {
+              headers: [["Content-Type", "application/octet-stream"]],
+            }),
+        },
+        "/favicon.png": {
+          GET: async () =>
+            new Response(faviconFile, {
+              headers: [["Content-Type", "image/png"]],
+            }),
+        },
         "/_status": function (req) {
           return new Response("OK");
         },

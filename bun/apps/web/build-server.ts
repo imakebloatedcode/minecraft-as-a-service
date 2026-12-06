@@ -1,59 +1,19 @@
-#!/usr/bin/env bun
-import plugin from "bun-plugin-tailwind";
-import { existsSync } from "fs";
-import { rm } from "fs/promises";
-import path from "path";
+import { buildSinglePageApp } from "./build/spa";
+import { buildBackend } from "./build/server";
 
-console.log("\n🚀 Starting build process...\n");
-
-const outdir = path.join(process.cwd(), "dist");
-
-if (existsSync(outdir)) {
-  console.log(`🗑️ Cleaning previous build at ${outdir}`);
-  await rm(outdir, { recursive: true, force: true });
-}
+process.stderr.write("Starting build process...\n");
 
 const start = performance.now();
 
-const entrypoints = ["./src/index.ts"];
-
-const result = await Bun.build({
-  entrypoints,
-  outdir,
-  plugins: [
-    plugin,
-    {
-      name: "Path shim",
-      setup(build) {
-        build.onResolve({ filter: /^path$/ }, (args) => {
-          return { namespace: "node-shim", path: "path.js" };
-        });
-        build.onLoad(
-          { namespace: "node-shim", filter: /^path.js$/ },
-          (args) => {
-            return {
-              contents:
-                "module.exports = {extname: (path) => {const split = path.split('/'); const dotSplit = split[split.length-1].split('.'); return '.' + dotSplit[dotSplit.length-1]}, join: (...segments) => segments.join('/') }",
-            };
-          },
-        );
-      },
-    },
-  ],
-  minify: true,
-  target: "bun",
-  compile: true,
-  bytecode: true, // Decrease startup time for the server
-  define: {
-    "process.env.NODE_ENV": JSON.stringify("production"),
-  },
-});
+await buildSinglePageApp(false); // True for the last little bit of size reduction
+const outputPath = await buildBackend();
 
 const end = performance.now();
 
-console.log(
-  `Output file path: ${path.relative(process.cwd(), result.outputs[0]!.path)}`,
-);
+process.stderr.write("Output file path: ");
+process.stdout.write(outputPath); // Used by the dockerfile
+process.stderr.write("\n");
+
 const buildTime = (end - start).toFixed(2);
 
-console.log(`\n✅ Build completed in ${buildTime}ms\n`);
+process.stderr.write(`Build completed in ${buildTime}ms\n`);
