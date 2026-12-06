@@ -89,14 +89,13 @@ const versionManifestCache = new VersionManifestCache();
 let fatJarVersions: string[] | undefined;
 
 async function isFatJar(version: string) {
-  if (fatJarVersions) {
-    return fatJarVersions.includes(version);
-  } else {
+  if (!fatJarVersions) {
     const versions = await versionManifestCache.get();
     fatJarVersions = versions.versions
       .slice(versions.versions.findIndex((value) => value.id === "21w39a"))
       .map((v) => v.id);
   }
+  return fatJarVersions.includes(version);
 }
 
 const downloadLock = new Lock();
